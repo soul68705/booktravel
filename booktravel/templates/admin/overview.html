@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.overview') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.admin') }}</h1>
+  {% include "admin/_tabs.html" %}
+  <div class="tablewrap top-gap"><table>
+    <thead><tr><th>Code</th><th>{{ t('ticket.route') }}</th><th>{{ t('trip.departure') }}</th><th>{{ t('trip.agency') }}</th><th>{{ t('book.passenger') }}</th><th>{{ t('book.seats') }}</th><th>{{ t('book.total') }}</th><th>{{ t('admin.status') }}</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td><code>{{ r['code'] }}</code></td><td>{{ r['origin'] }} → {{ r['dest'] }}</td><td>{{ fmt_dt(r['depart_at']) }}</td>
+      <td>{{ r['agency'] }}</td><td>{{ r['passenger'] }}</td><td>{{ r['seats'] }}</td><td>{{ fmt_money(r['total']) }}</td>
+      <td><span class="status s-{{ r['status'] }}">{{ t('status.' ~ r['status']) }}</span></td></tr>
+    {% else %}<tr><td colspan="8" class="empty">{{ t('gov.none') }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

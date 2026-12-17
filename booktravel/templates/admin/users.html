@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.admin') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.admin') }}</h1>
+  {% include "admin/_tabs.html" %}
+  <div class="seg small">
+    <a class="{{ 'on' if not role }}" href="{{ url_for('admin.users') }}">{{ t('admin.all') }}</a>
+    {% for r in ('traveler','agency','driver','government','admin') %}<a class="{{ 'on' if role == r }}" href="?role={{ r }}">{{ t('role.' ~ r) }} ({{ counts.get(r, 0) }})</a>{% endfor %}
+  </div>
+  <div class="grid g2 top-gap">
+    <div class="tablewrap" style="grid-column:1/-1"><table>
+      <thead><tr><th>{{ t('form.name') }}</th><th>{{ t('form.email') }}</th><th>{{ t('admin.role') }}</th><th>{{ t('admin.status') }}</th><th></th></tr></thead>
+      <tbody>{% for u in rows %}<tr>
+        <td>{{ u['name'] }}{% if u['agency_name'] %}<br><small class="muted">{{ u['agency_name'] }}</small>{% endif %}</td>
+        <td>{{ u['email'] }}</td><td>{{ t('role.' ~ u['role']) }}</td>
+        <td><span class="badge {{ {'active':'green','pending':'amber','disabled':'red'}[u['status']] }}">{{ t('status.' ~ u['status']) }}</span></td>
+        <td>{% if u['id'] != current_user['id'] %}
+          {% for s, label in (('active','admin.activate'),('disabled','admin.disable')) if s != u['status'] %}
+          <form method="post" action="{{ url_for('admin.set_status', uid=u['id']) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="status" value="{{ s }}">
+            <button class="btn sm {{ 'ghost' if s == 'disabled' else '' }}" type="submit">{{ t(label) }}</button></form>{% endfor %}
+        {% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    <article class="card" style="grid-column:1/-1">
+      <h3>{{ t('admin.create') }}</h3>
+      <form method="post" class="form grid g4">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label>{{ t('form.name') }}<input name="name" required></label>
+        <label>{{ t('form.email') }}<input type="email" name="email" required></label>
+        <label>{{ t('form.password') }}<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+        <label>{{ t('admin.role') }}<select name="role"><option value="government">{{ t('role.government') }}</option><option value="admin">{{ t('role.admin') }}</option></select></label>
+        <button class="btn" type="submit">{{ t('form.save') }}</button>
+      </form>
+    </article>
+  </div>
+</section>
+{% endblock %}

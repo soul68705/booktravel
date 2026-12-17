@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.cities') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.admin') }}</h1>
+  {% include "admin/_tabs.html" %}
+  <div class="grid g2 top-gap">
+    <article class="card">
+      <h3>{{ t('admin.add_city') }}</h3>
+      <form method="post" class="form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label>{{ t('form.name') }}<input name="name" required maxlength="60"></label>
+        <div class="grid g2">
+          <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required placeholder="-3.38"></label>
+          <label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" required placeholder="29.36"></label>
+        </div>
+        <button class="btn" type="submit">{{ t('form.save') }}</button>
+      </form>
+    </article>
+    <article class="card">
+      <ul class="list">{% for c in rows %}<li class="row between"><span>📍 <b>{{ c['name'] }}</b> <small class="muted">{{ '%.3f'|format(c['lat']) }}, {{ '%.3f'|format(c['lng']) }}</small></span>
+        {% if not c['used'] %}<form method="post" action="{{ url_for('admin.delete_city', cid=c['id']) }}" class="inline" onsubmit="return confirm('?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm ghost" type="submit">✕</button></form>{% endif %}</li>{% endfor %}</ul>
+    </article>
+  </div>
+</section>
+{% endblock %}

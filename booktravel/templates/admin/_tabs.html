@@ -1,0 +1,5 @@
+<div class="seg small tabs">
+  <a class="{{ 'on' if request.endpoint == 'admin.users' }}" href="{{ url_for('admin.users') }}">{{ t('admin.users') }}</a>
+  <a class="{{ 'on' if request.endpoint == 'admin.cities' }}" href="{{ url_for('admin.cities') }}">{{ t('admin.cities') }}</a>
+  <a class="{{ 'on' if request.endpoint == 'admin.overview' }}" href="{{ url_for('admin.overview') }}">{{ t('admin.overview') }}</a>
+</div>
