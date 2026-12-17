@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.agency') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.agency') }} <small class="muted">· {{ current_user['agency_name'] }}</small></h1>
+  {% if current_user['status'] != 'active' %}<p class="flash warn">{{ t('flash.agency_pending') }}</p>{% endif %}
+  <div class="grid g4 kpis">
+    <div class="card kpi"><span>{{ t('kpi.trips') }}</span><b>{{ stats['trips'] }}</b></div>
+    <div class="card kpi"><span>{{ t('kpi.capacity') }}</span><b>{{ stats['capacity'] }}</b></div>
+    <div class="card kpi"><span>{{ t('kpi.sold') }}</span><b>{{ stats['sold'] }}</b></div>
+    <div class="card kpi"><span>{{ t('kpi.revenue') }}</span><b>{{ fmt_money(stats['revenue']) }}</b></div>
+  </div>
+  <div class="row wrapx">
+    <a class="btn" href="{{ url_for('agency.new_trip') }}">＋ {{ t('agency.new_trip') }}</a>
+    <a class="btn ghost" href="{{ url_for('agency.buses') }}">🚌 {{ t('agency.buses') }}</a>
+    <a class="btn ghost" href="{{ url_for('agency.drivers') }}">🧑‍✈️ {{ t('agency.drivers') }}</a>
+  </div>
+
+  <article class="card">
+    <h3>{{ t('agency.board') }}</h3>
+    <form method="post" action="{{ url_for('agency.board') }}" class="row wrapx">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input name="code" placeholder="BT-XXXXXXX" required maxlength="12" autocapitalize="characters" style="max-width:14rem">
+      <button class="btn" type="submit">{{ t('agency.validate') }}</button>
+    </form>
+  </article>
+
+  <h2>{{ t('agency.upcoming') }}</h2>
+  {% if trips %}
+  <div class="tablewrap"><table>
+    <thead><tr><th>{{ t('ticket.route') }}</th><th>{{ t('trip.departure') }}</th><th>{{ t('trip.bus') }}</th><th>{{ t('trip.seats') }}</th><th>{{ t('trip.price') }}</th><th></th></tr></thead>
+    <tbody>{% for x in trips %}
+      <tr>
+        <td>{{ x['origin'] }} → {{ x['dest'] }}{% if x['status'] == 'cancelled' %} <span class="badge red">{{ t('status.cancelled') }}</span>{% endif %}</td>
+        <td>{{ fmt_dt(x['depart_at']) }}</td><td>{{ x['plate'] }}</td>
+        <td>{{ x['seats_total'] - x['seats_left'] }} / {{ x['seats_total'] }}</td>
+        <td>{{ fmt_money(x['price']) }}</td>
+        <td><a href="{{ url_for('agency.trip_detail', tid=x['id']) }}">{{ t('agency.manage') }}</a></td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">{{ t('agency.no_trips') }}</p>{% endif %}
+</section>
+{% endblock %}

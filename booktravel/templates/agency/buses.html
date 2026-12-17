@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t('agency.buses') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <a class="back" href="{{ url_for('agency.dashboard') }}">← {{ t('nav.agency') }}</a>
+  <h1>{{ t('agency.buses') }}</h1>
+  <div class="grid g2">
+    <article class="card">
+      <h3>{{ t('agency.add_bus') }}</h3>
+      <form method="post" class="form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label>{{ t('agency.plate') }}<input name="plate" required maxlength="20"></label>
+        <label>{{ t('agency.capacity') }}<input type="number" name="capacity" min="1" max="100" required></label>
+        <button class="btn" type="submit">{{ t('form.save') }}</button>
+      </form>
+    </article>
+    <article class="card">
+      {% if buses %}<ul class="list">
+        {% for b in buses %}<li class="row between"><span>🚌 <b>{{ b['plate'] }}</b> · {{ b['capacity'] }} {{ t('trip.seats') }}
+          {% if not b['active'] %}<span class="badge red">off</span>{% endif %}</span>
+          <form method="post" action="{{ url_for('agency.toggle_bus', bid=b['id']) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn sm ghost" type="submit">{{ t('agency.toggle') }}</button></form></li>{% endfor %}
+      </ul>{% else %}<p class="empty">{{ t('agency.no_buses') }}</p>{% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

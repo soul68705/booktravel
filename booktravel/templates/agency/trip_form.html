@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('agency.new_trip') }}{% endblock %}
+{% block content %}
+<section class="wrap narrow">
+  <a class="back" href="{{ url_for('agency.dashboard') }}">← {{ t('nav.agency') }}</a>
+  <article class="card">
+    <h1>{{ t('agency.new_trip') }}</h1>
+    {% if not buses %}<p class="flash warn">{{ t('agency.no_buses') }} <a href="{{ url_for('agency.buses') }}">{{ t('agency.buses') }}</a></p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>{{ t('trip.bus') }}<select name="bus_id" required>
+        {% for b in buses %}<option value="{{ b['id'] }}" {{ 'selected' if form.get('bus_id')|string == b['id']|string }}>{{ b['plate'] }} ({{ b['capacity'] }})</option>{% endfor %}</select></label>
+      <div class="grid g2">
+        <label>{{ t('search.from') }}<select name="origin" required>
+          {% for c in cities %}<option value="{{ c['id'] }}" {{ 'selected' if form.get('origin')|string == c['id']|string }}>{{ c['name'] }}</option>{% endfor %}</select></label>
+        <label>{{ t('search.to') }}<select name="dest" required>
+          {% for c in cities %}<option value="{{ c['id'] }}" {{ 'selected' if form.get('dest')|string == c['id']|string }}>{{ c['name'] }}</option>{% endfor %}</select></label>
+        <label>{{ t('search.date') }}<input type="date" name="date" min="{{ today }}" value="{{ form.get('date', today) }}" required></label>
+        <label>{{ t('search.time') }}<input type="time" name="time" value="{{ form.get('time','') }}" required></label>
+        <label>{{ t('trip.price') }} (FBu)<input type="number" name="price" min="0" step="100" value="{{ form.get('price','') }}" required></label>
+        <label>{{ t('agency.seats_offered') }}<input type="number" name="seats" min="1" max="100" value="{{ form.get('seats','') }}" placeholder="{{ t('agency.seats_auto') }}"></label>
+      </div>
+      <button class="btn block" type="submit">{{ t('form.save') }}</button>
+    </form>
+  </article>
+</section>
+{% endblock %}

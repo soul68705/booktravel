@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('agency.drivers') }}{% endblock %}
+{% block content %}
+<section class="wrap narrow">
+  <a class="back" href="{{ url_for('agency.dashboard') }}">← {{ t('nav.agency') }}</a>
+  <h1>{{ t('agency.drivers') }}</h1>
+  <article class="card">
+    <h2>{{ t('agency.add_driver') }}</h2>
+    <form method="post" class="form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>{{ t('form.name') }}<input name="name" required maxlength="80"></label>
+      <label>{{ t('form.email') }}<input type="email" name="email" required maxlength="120"></label>
+      <label>{{ t('form.phone') }}<input name="phone" maxlength="30"></label>
+      <label>{{ t('form.password') }}<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+      <button class="btn" type="submit">{{ t('form.save') }}</button>
+    </form>
+  </article>
+  <h2>{{ t('agency.driver_list') }}</h2>
+  {% if drivers %}
+    <ul class="list card">
+      {% for driver in drivers %}
+        <li class="row between"><span><b>{{ driver['name'] }}</b><br><small class="muted">{{ driver['email'] }}</small></span>
+          <span class="badge {{ 'green' if driver['status'] == 'active' else 'red' }}">{{ t('status.' ~ driver['status']) }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ t('agency.no_drivers') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

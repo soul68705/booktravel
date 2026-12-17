@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ trip['origin'] }} → {{ trip['dest'] }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <a class="back" href="{{ url_for('agency.dashboard') }}">← {{ t('nav.agency') }}</a>
+  <h1>{{ trip['origin'] }} → {{ trip['dest'] }}</h1>
+  <p>🕒 {{ fmt_dt(trip['depart_at']) }} · 🚌 {{ trip['plate'] }} · {{ trip['seats_total'] - trip['seats_left'] }} / {{ trip['seats_total'] }} {{ t('trip.seats') }}
+    {% if trip['status'] == 'cancelled' %}<span class="badge red">{{ t('status.cancelled') }}</span>{% endif %}</p>
+  {% if trip['status'] == 'open' %}
+  <form method="post" action="{{ url_for('agency.cancel_trip', tid=trip['id']) }}" onsubmit="return confirm('{{ t('agency.cancel_confirm') }}')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn sm danger" type="submit">{{ t('agency.cancel_trip') }}</button></form>
+  {% endif %}
+  <h2>{{ t('agency.passengers') }}</h2>
+  {% if rows %}<div class="tablewrap"><table>
+    <thead><tr><th>{{ t('book.passenger') }}</th><th>{{ t('form.phone') }}</th><th>{{ t('book.seats') }}</th><th>{{ t('book.total') }}</th><th>Code</th><th></th></tr></thead>
+    <tbody>{% for b in rows %}<tr>
+      <td>{{ b['passenger'] }}</td><td>{{ b['phone'] or '—' }}</td><td>{{ b['seats'] }}</td><td>{{ fmt_money(b['total']) }}</td>
+      <td><code>{{ b['code'] }}</code></td>
+      <td>{% if b['status'] == 'confirmed' %}
+        <form method="post" action="{{ url_for('agency.board') }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ b['code'] }}">
+          <input type="hidden" name="back" value="{{ request.path }}">
+          <button class="btn sm" type="submit">{{ t('agency.validate') }}</button></form>
+        {% else %}<span class="status s-{{ b['status'] }}">{{ t('status.' ~ b['status']) }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">{{ t('agency.no_pass') }}</p>{% endif %}
+</section>
+{% endblock %}
