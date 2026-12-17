@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.gov') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <div class="row between wrapx">
+    <h1>{{ t('nav.gov') }}</h1>
+    <div class="seg small">
+      {% for d in (7, 30, 90) %}<a class="{{ 'on' if d == days }}" href="?days={{ d }}">{{ t('gov.days', n=d) }}</a>{% endfor %}
+    </div>
+  </div>
+  <div class="grid g4 kpis">
+    <div class="card kpi"><span>{{ t('gov.passengers') }}</span><b>{{ totals['passengers'] }}</b></div>
+    <div class="card kpi"><span>{{ t('kpi.trips') }}</span><b>{{ totals['trips'] }}</b></div>
+    <div class="card kpi"><span>{{ t('gov.occupancy') }}</span><b>{{ ((totals['passengers'] / totals['capacity'] * 100)|round(1)) if totals['capacity'] else 0 }}%</b></div>
+    <div class="card kpi"><span>{{ t('kpi.revenue') }}</span><b>{{ fmt_money(totals['revenue']) }}</b></div>
+    <div class="card kpi"><span>{{ t('gov.agencies') }}</span><b>{{ totals['agencies'] }}</b></div>
+    <div class="card kpi"><span>{{ t('gov.travelers') }}</span><b>{{ totals['travelers'] }}</b></div>
+  </div>
+
+  <h2>{{ t('gov.map') }}</h2>
+  <div class="mapbox" id="map" data-demand='{{ map_routes|tojson|forceescape }}' aria-label="{{ t('map.label') }}"
+       data-map-unavailable="{{ t('map.unavailable') }}" data-map-error="{{ t('map.error') }}"
+       data-map-empty="{{ t('map.empty') }}"></div>
+  <p class="hint map-status" data-map-status role="status" aria-live="polite" hidden></p>
+
+  <div class="grid g2">
+    <article class="card">
+      <h3>{{ t('gov.by_route') }}</h3>
+      {% set mx = (routes|map(attribute='passengers')|max) if routes else 1 %}
+      {% for r in routes[:8] %}
+        <div class="bar"><span>{{ r['origin'] }} → {{ r['dest'] }}</span>
+          <div class="track"><i style="width:{{ (r['passengers'] / (mx or 1) * 100)|round(0)|int }}%"></i></div><b>{{ r['passengers'] }}</b></div>
+      {% else %}<p class="empty">{{ t('gov.none') }}</p>{% endfor %}
+    </article>
+    <article class="card">
+      <h3>{{ t('gov.by_hour') }}</h3>
+      {% set mh = (hours|map(attribute='passengers')|max) if hours else 1 %}
+      {% for h in hours %}
+        <div class="bar"><span>{{ h['hour'] }}h</span>
+          <div class="track"><i style="width:{{ (h['passengers'] / (mh or 1) * 100)|round(0)|int }}%"></i></div><b>{{ h['passengers'] }}</b></div>
+      {% else %}<p class="empty">{{ t('gov.none') }}</p>{% endfor %}
+    </article>
+    <article class="card">
+      <h3>{{ t('gov.by_day') }}</h3>
+      {% set md = (daily|map(attribute='passengers')|max) if daily else 1 %}
+      {% for d in daily[-14:] %}
+        <div class="bar"><span>{{ d['day'][5:] }}</span>
+          <div class="track"><i style="width:{{ (d['passengers'] / (md or 1) * 100)|round(0)|int }}%"></i></div><b>{{ d['passengers'] }}</b></div>
+      {% else %}<p class="empty">{{ t('gov.none') }}</p>{% endfor %}
+    </article>
+    <article class="card">
+      <h3>{{ t('gov.by_agency') }}</h3>
+      {% if agencies %}<div class="tablewrap"><table>
+        <thead><tr><th>{{ t('trip.agency') }}</th><th>{{ t('kpi.trips') }}</th><th>{{ t('gov.passengers') }}</th></tr></thead>
+        <tbody>{% for a in agencies %}<tr><td>{{ a['name'] }}</td><td>{{ a['trips'] }}</td><td>{{ a['passengers'] }}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="empty">{{ t('gov.none') }}</p>{% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>BTMap.initDemand();</script>{% endblock %}
