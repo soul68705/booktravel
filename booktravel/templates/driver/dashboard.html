@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.driver') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('driver.title') }}</h1>
+  <p class="hint">{{ t('driver.instructions') }}</p>
+  <article class="card narrow">
+    <h2>{{ t('driver.verify') }}</h2>
+    <form method="post" action="{{ url_for('driver.board') }}" class="form" id="driverBoardForm">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>{{ t('driver.code') }}
+        <input id="ticketCode" name="code" placeholder="BT-XXXXXXX" required maxlength="10" autocomplete="off" autocapitalize="characters">
+      </label>
+      <button class="btn" type="submit">{{ t('driver.verify') }}</button>
+    </form>
+    <div class="scanner">
+      <button class="btn ghost" id="startScanner" type="button"
+        data-start="{{ t('driver.camera_start') }}"
+        data-stop="{{ t('driver.camera_stop') }}"
+        data-unsupported="{{ t('driver.camera_unsupported') }}"
+        data-error="{{ t('driver.camera_error') }}"
+        data-ready="{{ t('driver.camera_ready') }}"
+        data-invalid="{{ t('driver.camera_invalid') }}">{{ t('driver.camera_start') }}</button>
+      <p class="hint" id="scannerMessage" role="status" aria-live="polite">{{ t('driver.camera_hint') }}</p>
+      <div id="qrReader" class="scanner-reader" hidden></div>
+    </div>
+  </article>
+
+  <h2>{{ t('driver.trips') }}</h2>
+  {% if trips %}
+    <div class="tablewrap"><table>
+      <thead><tr><th>{{ t('ticket.route') }}</th><th>{{ t('trip.departure') }}</th><th>{{ t('trip.bus') }}</th><th>{{ t('trip.seats') }}</th></tr></thead>
+      <tbody>{% for trip in trips %}
+        <tr><td>{{ trip['origin'] }} → {{ trip['dest'] }}</td><td>{{ fmt_dt(trip['depart_at']) }}</td>
+          <td>{{ trip['plate'] }}</td><td>{{ trip['seats_left'] }} / {{ trip['seats_total'] }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <p class="empty">{{ t('agency.no_trips') }}</p>
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/qr-scan.js') }}" defer></script>
+{% endblock %}
