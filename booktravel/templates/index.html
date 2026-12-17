@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.home') }}{% endblock %}
+{% block content %}
+<section class="hero2">
+  <div class="hero2-in">
+    <h1>Book <span>Travel</span></h1>
+    <p class="h2">{{ t('hero.h') }}</p>
+    <p class="words">{{ t('hero.words') }}</p>
+  </div>
+</section>
+<section class="wrap pull">
+  <div class="roletabs">
+    <a class="on" href="{{ url_for('main.index') }}">🚌 {{ t('role.traveler') }}</a>
+    <a href="{{ url_for('auth.register', role='agency') if not current_user else url_for('agency.dashboard') }}">🏛️ {{ t('nav.agency') }}</a>
+    <a href="{{ url_for('auth.login') if not current_user else url_for('admin.users') }}">🛡️ {{ t('tab.admin') }}</a>
+  </div>
+  <form class="search sbox" action="{{ url_for('main.trips') }}" method="get">
+    <label>{{ t('search.from') }}
+      <select name="origin" id="fOrigin" required><option value="">—</option>
+        {% for c in cities %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>{{ t('search.to') }}
+      <select name="dest" id="fDest" required><option value="">—</option>
+        {% for c in cities %}<option value="{{ c['id'] }}">{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>{{ t('search.date') }}<input type="date" name="date" min="{{ today }}" value="{{ today }}"></label>
+    <label>{{ t('search.time') }}<input type="time" name="time"></label>
+    <button class="btn big-btn" type="submit">🔍 {{ t('search.go') }}</button>
+  </form>
+
+  <div class="feats">
+    <div class="feat"><i>🚀</i><div><b>{{ t('feat.1') }}</b><span>{{ t('feat.1d') }}</span></div></div>
+    <div class="feat"><i>🛡️</i><div><b>{{ t('feat.2') }}</b><span>{{ t('feat.2d') }}</span></div></div>
+    <div class="feat"><i>💺</i><div><b>{{ t('feat.3') }}</b><span>{{ t('feat.3d') }}</span></div></div>
+    <div class="feat"><i>📍</i><div><b>{{ t('feat.4') }}</b><span>{{ t('feat.4d') }}</span></div></div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="row between"><h2 class="inl">🚌 {{ t('nav.popular') }}</h2><a class="more" href="{{ url_for('main.trips') }}">{{ t('nav.see_all') }} →</a></div>
+      {% if popular %}
+      <div class="grid g3 pop">
+        {% for x in popular %}
+        <article class="card poc">
+          <img src="{{ url_for('static', filename='img/route' ~ loop.index ~ '.jpg') }}" alt="" loading="lazy">
+          <div class="pb"><b>{{ x['origin'] }} → {{ x['dest'] }}</b>
+            <p>{{ t('trip.left', n=x['seats']) }}</p>
+            <div class="row between"><span class="price">{{ t('pop.from') }} {{ fmt_money(x['price']) }}</span>
+              <a class="btn sm" href="{{ url_for('main.trips', origin=x['origin_id'], dest=x['dest_id']) }}">{{ t('pop.book') }}</a></div>
+          </div>
+        </article>{% endfor %}
+      </div>
+      {% else %}<p class="empty">{{ t('trips.none') }}</p>{% endif %}
+    </div>
+    <aside class="why">
+      <h3>{{ t('why.t') }}</h3>
+      <ul><li>{{ t('why.1') }}</li><li>{{ t('why.2') }}</li><li>{{ t('why.3') }}</li><li>{{ t('why.4') }}</li></ul>
+    </aside>
+  </div>
+
+  <h2>{{ t('map.label') }}</h2>
+  <div class="mapbox" id="map" aria-label="{{ t('map.label') }}"
+       data-map-loading="{{ t('map.loading') }}" data-map-unavailable="{{ t('map.unavailable') }}"
+       data-map-error="{{ t('map.error') }}" data-map-empty="{{ t('map.empty') }}"></div>
+  <p class="hint map-status" data-map-status role="status" aria-live="polite" hidden></p>
+  <p class="hint">{{ t('map.hint') }}</p>
+</section>
+{% endblock %}
+{% block scripts %}<script>BTMap.initHome();</script>{% endblock %}

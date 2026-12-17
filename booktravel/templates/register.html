@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.register') }}{% endblock %}
+{% block content %}
+<section class="wrap narrow">
+  <article class="card">
+    <h1>{{ t('nav.register') }}</h1>
+    <form method="post" class="form" id="regForm">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <fieldset class="seg">
+        <label><input type="radio" name="role" value="traveler" {{ 'checked' if form.get('role','traveler') != 'agency' }}> 🧳 {{ t('role.traveler') }}</label>
+        <label><input type="radio" name="role" value="agency" {{ 'checked' if form.get('role') == 'agency' }}> 🚌 {{ t('role.agency') }}</label>
+      </fieldset>
+      <label>{{ t('form.name') }}<input name="name" value="{{ form.get('name','') }}" required maxlength="80" autocomplete="name"></label>
+      <label id="agencyField" hidden>{{ t('form.agency_name') }}<input name="agency_name" value="{{ form.get('agency_name','') }}" maxlength="80"></label>
+      <label>{{ t('form.email') }}<input type="email" name="email" value="{{ form.get('email','') }}" required autocomplete="email"></label>
+      <label>{{ t('form.phone') }}<input type="tel" name="phone" value="{{ form.get('phone','') }}" placeholder="+257 …" autocomplete="tel"></label>
+      <label>{{ t('form.password') }}<input type="password" name="password" required minlength="8" autocomplete="new-password"><small class="hint">{{ t('form.password_hint') }}</small></label>
+      <button class="btn block" type="submit">{{ t('nav.register') }}</button>
+    </form>
+    <p class="hint">{{ t('auth.have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></p>
+  </article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){var f=document.getElementById('regForm'),a=document.getElementById('agencyField');
+function u(){var r=f.querySelector('input[name=role]:checked').value;a.hidden=r!=='agency';a.querySelector('input').required=r==='agency'}
+f.addEventListener('change',u);u();})();
+</script>
+{% endblock %}

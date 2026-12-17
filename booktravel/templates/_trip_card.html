@@ -1,0 +1,12 @@
+<article class="card trip">
+  <div class="route"><b>{{ x['origin'] }}</b> <span class="arrow">→</span> <b>{{ x['dest'] }}</b></div>
+  <p class="when">🕒 {{ fmt_dt(x['depart_at']) }}</p>
+  <p class="meta">{{ x['agency'] }}</p>
+  <div class="row between">
+    <span class="price">{{ fmt_money(x['price']) }}</span>
+    {% if x['seats_left'] <= 0 %}<span class="badge red">{{ t('trip.full') }}</span>
+    {% elif x['seats_left'] <= 5 %}<span class="badge amber">{{ t('trip.left', n=x['seats_left']) }}</span>
+    {% else %}<span class="badge green">{{ t('trip.left', n=x['seats_left']) }}</span>{% endif %}
+  </div>
+  <a class="btn block" href="{{ url_for('main.trip', trip_id=x['id']) }}">{{ t('trip.view') }}</a>
+</article>

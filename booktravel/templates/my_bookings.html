@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.my_bookings') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.my_bookings') }}</h1>
+  {% if rows %}
+  <div class="grid g2">
+    {% for b in rows %}
+    <article class="card">
+      <div class="row between"><div class="route"><b>{{ b['origin'] }}</b> → <b>{{ b['dest'] }}</b></div>
+        <span class="status s-{{ b['status'] }}">{{ t('status.' ~ b['status']) }}</span></div>
+      <p class="when">🕒 {{ fmt_dt(b['depart_at']) }} · {{ b['agency'] }}</p>
+      <p class="meta">{{ b['passenger'] }} · {{ b['seats'] }} {{ t('trip.seat') }} · {{ fmt_money(b['total']) }}</p>
+      <p class="code small">{{ b['code'] }}</p>
+      <div class="row">
+        <a class="btn sm" href="{{ url_for('main.ticket', code=b['code']) }}">{{ t('ticket.title') }}</a>
+        {% if b['status'] == 'confirmed' and b['depart_at'] > now %}
+        <form method="post" action="{{ url_for('main.cancel', bid=b['id']) }}" class="inline" onsubmit="return confirm('{{ t('book.cancel_confirm') }}')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn sm danger" type="submit">{{ t('book.cancel') }}</button></form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">{{ t('my.none') }} <a href="{{ url_for('main.trips') }}">{{ t('nav.trips') }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

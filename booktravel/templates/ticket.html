@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ticket.title') }}{% endblock %}
+{% block content %}
+<section class="wrap narrow">
+  <article class="card ticket">
+    <img class="tlogo" src="{{ url_for('static', filename='img/mon_logo.png') }}" alt="Book Travel">
+    <h1>{{ t('ticket.title') }}</h1>
+    <p class="code">{{ b['code'] }}</p>
+    <p class="status s-{{ b['bstatus'] }}">{{ t('status.' ~ b['bstatus']) }}</p>
+    <dl class="facts">
+      <dt>{{ t('ticket.route') }}</dt><dd><b>{{ b['origin'] }} → {{ b['dest'] }}</b></dd>
+      <dt>{{ t('trip.departure') }}</dt><dd>{{ fmt_dt(b['depart_at']) }}</dd>
+      <dt>{{ t('book.passenger') }}</dt><dd>{{ b['passenger'] }}</dd>
+      <dt>{{ t('book.seats') }}</dt><dd>{{ b['seats'] }}</dd>
+      <dt>{{ t('trip.agency') }}</dt><dd>{{ b['agency'] }} · {{ b['plate'] }}</dd>
+      <dt>{{ t('book.total') }}</dt><dd>{{ fmt_money(b['total']) }}</dd>
+    </dl>
+    <p class="hint">{{ t('ticket.show') }} {{ t('ticket.qr_help') }}</p>
+    <img class="ticket-qr" src="{{ url_for('main.ticket_qr', code=b['code']) }}" alt="{{ t('ticket.qr_alt') }}">
+    <div class="row">
+      <button class="btn ghost" type="button" onclick="window.print()">🖨️ {{ t('ticket.print') }}</button>
+      {% if current_user['role'] == 'traveler' %}<a class="btn" href="{{ url_for('main.my_bookings') }}">{{ t('nav.my_bookings') }}</a>{% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}

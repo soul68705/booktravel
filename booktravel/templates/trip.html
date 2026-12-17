@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ trip['origin'] }} → {{ trip['dest'] }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <a class="back" href="{{ url_for('main.trips') }}">← {{ t('nav.trips') }}</a>
+  <h1>{{ trip['origin'] }} <span class="arrow">→</span> {{ trip['dest'] }}</h1>
+  <div class="grid g2">
+    <div>
+      <div class="mapbox short" id="map" data-routes='{{ [dict(origin=trip["origin"], dest=trip["dest"], olat=trip["olat"], olng=trip["olng"], dlat=trip["dlat"], dlng=trip["dlng"])]|tojson|forceescape }}'
+           aria-label="{{ t('map.label') }}" data-map-loading="{{ t('map.loading') }}"
+           data-map-unavailable="{{ t('map.unavailable') }}" data-map-error="{{ t('map.error') }}"
+           data-map-empty="{{ t('map.empty') }}"></div>
+      <p class="hint map-status" data-map-status role="status" aria-live="polite" hidden></p>
+    </div>
+    <article class="card">
+      <dl class="facts">
+        <dt>{{ t('trip.departure') }}</dt><dd>🕒 {{ fmt_dt(trip['depart_at']) }}</dd>
+        <dt>{{ t('trip.agency') }}</dt><dd>{{ trip['agency'] }}</dd>
+        <dt>{{ t('trip.bus') }}</dt><dd>{{ trip['plate'] }}</dd>
+        <dt>{{ t('trip.price') }}</dt><dd><b>{{ fmt_money(trip['price']) }}</b> / {{ t('trip.seat') }}</dd>
+        <dt>{{ t('trip.seats') }}</dt><dd>{{ trip['seats_left'] }} / {{ trip['seats_total'] }}</dd>
+      </dl>
+
+      {% if trip['status'] != 'open' %}
+        <p class="flash error">{{ t('flash.trip_unavailable') }}</p>
+      {% elif trip['seats_left'] <= 0 %}
+        <p class="flash error">{{ t('trip.full') }}</p>
+      {% elif not current_user %}
+        <a class="btn block" href="{{ url_for('auth.login', next=request.path) }}">{{ t('book.login_to_book') }}</a>
+        <p class="hint">{{ t('book.need_account') }} <a href="{{ url_for('auth.register') }}">{{ t('nav.register') }}</a></p>
+      {% elif current_user['role'] != 'traveler' %}
+        <p class="hint">{{ t('book.travelers_only') }}</p>
+      {% else %}
+        <form method="post" action="{{ url_for('main.book', trip_id=trip['id']) }}"
+              data-sync-url="{{ url_for('main.sync_booking') }}" data-trip-id="{{ trip['id'] }}"
+              class="form" data-booking-form>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label>{{ t('book.passenger') }}<input name="passenger" value="{{ current_user['name'] }}" maxlength="80" required></label>
+          <label>{{ t('book.seats') }}
+            <select name="seats" id="seatSel" data-price="{{ trip['price'] }}">
+              {% for n in range(1, max_seats + 1) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+            </select></label>
+          <p class="total">{{ t('book.total') }}: <b id="totalOut">{{ fmt_money(trip['price']) }}</b></p>
+          <button class="btn block" type="submit">{{ t('book.confirm') }}</button>
+          <p class="hint">{{ t('book.pay_note') }}</p>
+        </form>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script>BTMap.initHome();</script>{% endblock %}

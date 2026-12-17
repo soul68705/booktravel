@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.trips') }}{% endblock %}
+{% block content %}
+<section class="wrap">
+  <h1>{{ t('nav.trips') }}</h1>
+  <form class="search inline-search" method="get">
+    <label>{{ t('search.from') }}
+      <select name="origin" id="fOrigin"><option value="">—</option>
+        {% for c in cities %}<option value="{{ c['id'] }}" {{ 'selected' if q.origin == c['id'] }}>{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>{{ t('search.to') }}
+      <select name="dest" id="fDest"><option value="">—</option>
+        {% for c in cities %}<option value="{{ c['id'] }}" {{ 'selected' if q.dest == c['id'] }}>{{ c['name'] }}</option>{% endfor %}</select></label>
+    <label>{{ t('search.date') }}<input type="date" name="date" min="{{ today }}" value="{{ q.date }}"></label>
+    <label>{{ t('search.time') }}<input type="time" name="time" value="{{ q.time }}"></label>
+    <button class="btn" type="submit">{{ t('search.go') }}</button>
+  </form>
+
+  <div class="mapbox short" id="map" data-routes='{{ pairs|tojson|forceescape }}' aria-label="{{ t('map.label') }}"
+       data-map-loading="{{ t('map.loading') }}" data-map-unavailable="{{ t('map.unavailable') }}"
+       data-map-error="{{ t('map.error') }}" data-map-empty="{{ t('map.empty') }}"></div>
+  <p class="hint map-status" data-map-status role="status" aria-live="polite" hidden></p>
+
+  {% if trips %}
+    <p class="hint">{{ t('trips.count', n=trips|length) }}</p>
+    <div class="grid g3">{% for x in trips %}{% include "_trip_card.html" %}{% endfor %}</div>
+  {% else %}
+    <p class="empty">{{ t('trips.none') }}</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>BTMap.initHome();</script>{% endblock %}

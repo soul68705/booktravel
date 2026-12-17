@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ t('app.name') }}{% endblock %} · Book Travel</title>
+<meta name="description" content="{{ t('app.tagline') }}">
+<meta name="theme-color" content="#050914">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/icon.png') }}">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script>
+(function(){try{var t=localStorage.getItem('bt_theme');
+if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();
+</script>
+</head>
+<body data-user-id="{{ current_user['id'] if current_user else '' }}">
+<div class="shell">
+<aside id="nav" class="side" aria-label="Main">
+  <a class="slogo" href="{{ url_for('main.index') }}"><img src="{{ url_for('static', filename='img/mon_logo.png') }}" alt="Book Travel"></a>
+  <p class="slogan">{{ t('side.slogan') }}</p>
+  <nav class="smenu">
+    <a href="{{ url_for('main.index') }}" class="{{ 'on' if request.endpoint == 'main.index' }}"><i>🏠</i>{{ t('nav.home') }}</a>
+    <a href="{{ url_for('main.trips') }}" class="{{ 'on' if request.endpoint in ('main.trips','main.trip') }}"><i>🎫</i>{{ t('nav.trips') }}</a>
+    {% if current_user %}
+      {% set r = current_user['role'] %}
+      {% if r == 'traveler' %}<a href="{{ url_for('main.my_bookings') }}" class="{{ 'on' if request.endpoint == 'main.my_bookings' }}"><i>🗓️</i>{{ t('nav.my_bookings') }}</a>{% endif %}
+      {% if r == 'agency' %}<a href="{{ url_for('agency.dashboard') }}" class="{{ 'on' if request.blueprint == 'agency' }}"><i>🚌</i>{{ t('nav.agency') }}</a>{% endif %}
+      {% if r == 'driver' %}<a href="{{ url_for('driver.dashboard') }}" class="{{ 'on' if request.blueprint == 'driver' }}"><i>🧑‍✈️</i>{{ t('nav.driver') }}</a>{% endif %}
+      {% if r in ('government','admin') %}<a href="{{ url_for('gov.dashboard') }}" class="{{ 'on' if request.blueprint == 'gov' }}"><i>📊</i>{{ t('nav.gov') }}</a>{% endif %}
+      {% if r == 'admin' %}<a href="{{ url_for('admin.users') }}" class="{{ 'on' if request.blueprint == 'admin' }}"><i>🛡️</i>{{ t('nav.admin') }}</a>{% endif %}
+      <a href="{{ url_for('auth.change_password') }}" class="{{ 'on' if request.endpoint == 'auth.change_password' }}"><i>👤</i>{{ t('nav.profile') }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button type="submit"><i>↪️</i>{{ t('nav.logout') }}</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}"><i>🔑</i>{{ t('nav.login') }}</a>
+      <a href="{{ url_for('auth.register') }}"><i>✍️</i>{{ t('nav.register') }}</a>
+    {% endif %}
+  </nav>
+  <p class="together">{{ t('side.together') }}</p>
+</aside>
+<div class="content">
+<header class="topbar">
+  <button id="menuBtn" class="icon burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <form class="gsearch" action="{{ url_for('main.trips') }}" method="get" role="search">
+    <span aria-hidden="true">🔍</span>
+    <input name="q" placeholder="{{ t('search.placeholder') }}" aria-label="{{ t('search.placeholder') }}" maxlength="60">
+  </form>
+  <div class="tools">
+    <label class="sr" for="langSel">{{ t('nav.language') }}</label>
+    <select id="langSel" class="sel" data-next="{{ request.full_path.rstrip('?') }}">
+      {% for c in LANGS %}<option value="{{ c }}" {{ 'selected' if c == lang }}>{{ LANG_NAMES[c] }}</option>{% endfor %}
+    </select>
+    <button id="themeBtn" class="icon" type="button" aria-label="{{ t('nav.theme') }}"><span class="sun">☀️</span><span class="moon">🌙</span></button>
+    {% if current_user %}<span class="who"><b class="av">{{ current_user['name'][:1]|upper }}</b><span class="wn">{{ current_user['name'] }}</span></span>{% endif %}
+  </div>
+</header>
+
+<div id="pwaStatus" class="pwa-status" role="status" aria-live="polite" hidden
+     data-offline="{{ t('pwa.offline') }}" data-queued="{{ t('pwa.queued') }}"
+     data-syncing="{{ t('pwa.syncing') }}" data-synced="{{ t('pwa.synced') }}"
+     data-ticket="{{ t('pwa.ticket') }}" data-rejected="{{ t('pwa.rejected') }}"
+     data-sync-error="{{ t('pwa.sync_error') }}" data-storage-error="{{ t('pwa.storage_error') }}">
+  <span id="pwaStatusText"></span>
+  <button id="pwaInstall" class="btn sm" type="button" hidden>{{ t('pwa.install') }}</button>
+</div>
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}<div class="flashes">
+    {% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ t(m) }}</div>{% endfor %}
+  </div>{% endif %}
+{% endwith %}
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+</div><!-- content -->
+</div><!-- shell -->
+<nav class="mobile-nav" aria-label="{{ t('pwa.nav') }}">
+  {% if current_user %}
+    {% set mobile_role = current_user['role'] %}
+    <a href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">⌂</span><small>{{ t('nav.home') }}</small></a>
+    <a href="{{ url_for('main.trips') }}" {% if request.endpoint in ('main.trips', 'main.trip') %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">🎫</span><small>{{ t('nav.trips') }}</small></a>
+    {% if mobile_role == 'traveler' %}
+      <a href="{{ url_for('main.my_bookings') }}" {% if request.endpoint == 'main.my_bookings' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">🗓</span><small>{{ t('nav.my_bookings') }}</small></a>
+      <a href="{{ url_for('auth.change_password') }}" {% if request.endpoint == 'auth.change_password' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">👤</span><small>{{ t('nav.profile') }}</small></a>
+    {% elif mobile_role == 'agency' %}
+      <a href="{{ url_for('agency.dashboard') }}" {% if request.blueprint == 'agency' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">🚌</span><small>{{ t('nav.agency') }}</small></a>
+      <a href="{{ url_for('auth.change_password') }}" {% if request.endpoint == 'auth.change_password' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">👤</span><small>{{ t('nav.profile') }}</small></a>
+    {% elif mobile_role == 'driver' %}
+      <a href="{{ url_for('driver.dashboard') }}" {% if request.blueprint == 'driver' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">🧑‍✈️</span><small>{{ t('nav.driver') }}</small></a>
+      <a href="{{ url_for('auth.change_password') }}" {% if request.endpoint == 'auth.change_password' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">👤</span><small>{{ t('nav.profile') }}</small></a>
+    {% elif mobile_role == 'government' %}
+      <a href="{{ url_for('gov.dashboard') }}" {% if request.blueprint == 'gov' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">📊</span><small>{{ t('nav.gov') }}</small></a>
+      <a href="{{ url_for('auth.change_password') }}" {% if request.endpoint == 'auth.change_password' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">👤</span><small>{{ t('nav.profile') }}</small></a>
+    {% else %}
+      <a href="{{ url_for('gov.dashboard') }}" {% if request.blueprint == 'gov' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">📊</span><small>{{ t('nav.gov') }}</small></a>
+      <a href="{{ url_for('admin.users') }}" {% if request.blueprint == 'admin' %}aria-current="page"{% endif %}>
+        <span aria-hidden="true">🛡</span><small>{{ t('nav.admin') }}</small></a>
+    {% endif %}
+  {% else %}
+    <a href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">⌂</span><small>{{ t('nav.home') }}</small></a>
+    <a href="{{ url_for('main.trips') }}" {% if request.endpoint in ('main.trips', 'main.trip') %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">🎫</span><small>{{ t('nav.trips') }}</small></a>
+    <a href="{{ url_for('auth.login') }}" {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">🔑</span><small>{{ t('nav.login') }}</small></a>
+    <a href="{{ url_for('auth.register') }}" {% if request.endpoint == 'auth.register' %}aria-current="page"{% endif %}>
+      <span aria-hidden="true">✍</span><small>{{ t('nav.register') }}</small></a>
+  {% endif %}
+</nav>
+<footer class="foot">
+  <p>© 2026 Book Travel · {{ t('app.tagline') }}</p>
+  <p class="small">{{ t('app.audiences') }}</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
